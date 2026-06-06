@@ -1,0 +1,279 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0" />
+  <title>Chapter 9 Electricity - Flashcard Game</title>
+  <style>
+    :root {
+      --bg1:#0f172a;
+      --bg2:#1e3a8a;
+      --card:#ffffff;
+      --text:#172033;
+      --muted:#64748b;
+      --accent:#2563eb;
+      --accent2:#06b6d4;
+      --good:#16a34a;
+      --review:#f59e0b;
+      --danger:#dc2626;
+    }
+    * { box-sizing: border-box; }
+    body {
+      margin:0;
+      min-height:100vh;
+      font-family: Arial, Helvetica, sans-serif;
+      background: radial-gradient(circle at top left, #1d4ed8 0, var(--bg1) 42%, #020617 100%);
+      color:#fff;
+      display:flex;
+      flex-direction:column;
+    }
+    header { padding:28px 18px 12px; text-align:center; }
+    h1 { margin:0; font-size:clamp(1.6rem, 3vw, 2.5rem); letter-spacing:.5px; }
+    .subtitle { margin-top:8px; color:#dbeafe; font-size:.98rem; }
+    .topbar {
+      max-width:1100px; width:94%; margin:10px auto 0;
+      display:grid; grid-template-columns: repeat(4, 1fr); gap:10px;
+    }
+    .stat {
+      background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.18);
+      border-radius:16px; padding:12px; text-align:center; backdrop-filter: blur(10px);
+    }
+    .stat b { display:block; font-size:1.35rem; margin-bottom:3px; }
+    .stat span { color:#bfdbfe; font-size:.82rem; }
+    main {
+      width:min(1060px, 94vw); margin:18px auto; flex:1;
+      display:grid; grid-template-columns: 1.35fr .85fr; gap:18px; align-items:start;
+    }
+    .panel {
+      background:rgba(255,255,255,.10); border:1px solid rgba(255,255,255,.18);
+      border-radius:22px; box-shadow:0 20px 60px rgba(0,0,0,.25); backdrop-filter: blur(12px);
+    }
+    .study-panel { padding:20px; }
+    .flashcard-wrap { perspective: 1200px; }
+    .flashcard {
+      min-height:360px; position:relative; transform-style:preserve-3d;
+      transition: transform .55s cubic-bezier(.2,.8,.2,1); cursor:pointer;
+    }
+    .flashcard.flipped { transform: rotateY(180deg); }
+    .face {
+      position:absolute; inset:0; background:var(--card); color:var(--text);
+      border-radius:22px; padding:28px; display:flex; flex-direction:column;
+      justify-content:center; align-items:center; text-align:center; backface-visibility:hidden;
+      border:1px solid rgba(2,6,23,.08); overflow:hidden;
+    }
+    .face::before {
+      content:""; position:absolute; inset:0 0 auto 0; height:9px;
+      background:linear-gradient(90deg,var(--accent),var(--accent2));
+    }
+    .back { transform: rotateY(180deg); }
+    .tag {
+      position:absolute; top:20px; left:20px; background:#e0f2fe; color:#075985;
+      border-radius:999px; padding:7px 12px; font-size:.8rem; font-weight:bold;
+    }
+    .label { color:var(--muted); font-weight:bold; letter-spacing:.08em; text-transform:uppercase; font-size:.78rem; margin-bottom:18px; }
+    .question, .answer { font-size:clamp(1.45rem, 3vw, 2.1rem); line-height:1.25; font-weight:800; max-width:92%; }
+    .hint { margin-top:22px; color:var(--muted); font-size:.9rem; }
+    .controls { display:grid; grid-template-columns: repeat(3, 1fr); gap:10px; margin-top:18px; }
+    button, select, input { font-family:inherit; border:none; border-radius:14px; padding:12px 14px; font-weight:700; font-size:.95rem; }
+    button { cursor:pointer; transition: transform .12s ease, filter .12s ease; }
+    button:hover { transform: translateY(-1px); filter:brightness(1.03); }
+    button:active { transform: translateY(0); }
+    .btn-primary { background:linear-gradient(135deg,var(--accent),var(--accent2)); color:#fff; }
+    .btn-light { background:#e2e8f0; color:#0f172a; }
+    .btn-good { background:var(--good); color:#fff; }
+    .btn-review { background:var(--review); color:#111827; }
+    .btn-danger { background:var(--danger); color:#fff; }
+    .side-panel { padding:18px; }
+    .side-panel h2 { margin:4px 0 12px; font-size:1.15rem; }
+    .row { display:flex; gap:8px; margin:10px 0; }
+    select, input { width:100%; background:rgba(255,255,255,.94); color:#0f172a; font-weight:600; }
+    .mini { font-size:.85rem; color:#dbeafe; line-height:1.5; margin-top:14px; }
+    .progress { height:12px; background:rgba(255,255,255,.16); border-radius:999px; overflow:hidden; margin-top:14px; }
+    .bar { height:100%; width:0%; background:linear-gradient(90deg,#22c55e,#38bdf8); transition:width .25s ease; }
+    .quiz { display:none; margin-top:14px; }
+    .quiz.active { display:block; }
+    .option { width:100%; margin:7px 0; text-align:left; background:#f8fafc; color:#0f172a; }
+    .option.correct { background:#bbf7d0; }
+    .option.wrong { background:#fecaca; }
+    .feedback { min-height:24px; margin-top:8px; font-weight:800; }
+    .footer-note { text-align:center; font-size:8px; color:rgba(255,255,255,.75); padding:12px 0 16px; }
+    @media (max-width: 800px) {
+      main { grid-template-columns:1fr; }
+      .topbar { grid-template-columns: repeat(2, 1fr); }
+      .controls { grid-template-columns:1fr; }
+      .flashcard { min-height:330px; }
+    }
+  </style>
+</head>
+<body>
+  <header>
+    <h1>Chapter 9: Electricity</h1>
+    <div class="subtitle">Interactive Flashcard Game | Form 5 Physics | English Version</div>
+  </header>
+  <section class="topbar">
+    <div class="stat"><b id="totalCards">0</b><span>Total Cards</span></div>
+    <div class="stat"><b id="currentNo">1</b><span>Current Card</span></div>
+    <div class="stat"><b id="knownCount">0</b><span>I Know</span></div>
+    <div class="stat"><b id="reviewCount">0</b><span>Need Review</span></div>
+  </section>
+  <main>
+    <section class="panel study-panel">
+      <div class="flashcard-wrap">
+        <div class="flashcard" id="flashcard" onclick="flipCard()">
+          <div class="face front">
+            <div class="tag" id="catTag">Category</div>
+            <div class="label">Question</div>
+            <div class="question" id="frontText">Question</div>
+            <div class="hint">Click the card or press Space to flip</div>
+          </div>
+          <div class="face back">
+            <div class="tag" id="catTagBack">Category</div>
+            <div class="label">Answer</div>
+            <div class="answer" id="backText">Answer</div>
+            <div class="hint">Press Next to continue</div>
+          </div>
+        </div>
+      </div>
+      <div class="controls">
+        <button class="btn-light" onclick="prevCard(event)">Previous</button>
+        <button class="btn-primary" onclick="flipCard(event)">Flip Card</button>
+        <button class="btn-light" onclick="nextCard(event)">Next</button>
+        <button class="btn-good" onclick="markKnown(event)">I Know</button>
+        <button class="btn-review" onclick="markReview(event)">Need Review</button>
+        <button class="btn-danger" onclick="resetProgress(event)">Reset</button>
+      </div>
+      <div class="progress"><div class="bar" id="bar"></div></div>
+    </section>
+    <aside class="panel side-panel">
+      <h2>Study Tools</h2>
+      <div class="row"><select id="category" onchange="applyFilters()"><option value="All">All Categories</option><option value="Cells and Brightness">Cells and Brightness</option>
+<option value="Current and Charge">Current and Charge</option>
+<option value="EMF">EMF</option>
+<option value="Efficiency">Efficiency</option>
+<option value="Electrical Field">Electrical Field</option>
+<option value="Heating Element">Heating Element</option>
+<option value="Ohm&#x27;s Law">Ohm&#x27;s Law</option>
+<option value="Overview">Overview</option>
+<option value="Parallel Circuit">Parallel Circuit</option>
+<option value="Potential Difference">Potential Difference</option>
+<option value="Power and Energy">Power and Energy</option>
+<option value="Resistance Factors">Resistance Factors</option>
+<option value="Series Circuit">Series Circuit</option>
+<option value="Superconductor">Superconductor</option></select></div>
+      <div class="row"><input id="search" placeholder="Search cards..." oninput="applyFilters()" /></div>
+      <div class="row"><button class="btn-primary" style="width:100%" onclick="shuffleCards()">Shuffle Cards</button></div>
+      <div class="row"><button class="btn-light" style="width:100%" onclick="toggleQuiz()">Quiz Mode</button></div>
+      <div id="quiz" class="quiz">
+        <h2>Quiz Mode</h2>
+        <div class="mini">Choose the correct answer for the current card.</div>
+        <div id="options"></div>
+        <div class="feedback" id="feedback"></div>
+      </div>
+      <div class="mini">
+        Keyboard shortcuts:<br>
+        Space = flip card<br>
+        Arrow Right = next card<br>
+        Arrow Left = previous card<br><br>
+        Tip: Use this HTML file on GitHub Pages to share the game online with students.
+      </div>
+    </aside>
+  </main>
+  <div class="footer-note">dibangunkan oleh Alan Kho</div>
+  <script>
+    const allCards = [{"category": "Overview", "front": "What is the main topic of Chapter 9?", "back": "Electricity."}, {"category": "Overview", "front": "What is an electrical field?", "back": "A region where electric charges experience a force."}, {"category": "Overview", "front": "What is the formula for electric current?", "back": "I = Q / t."}, {"category": "Overview", "front": "What is the formula for potential difference?", "back": "V = E / Q."}, {"category": "Overview", "front": "What is Ohm's law formula?", "back": "V = IR."}, {"category": "Overview", "front": "What is the formula for resistance of a wire?", "back": "R = rho L / A."}, {"category": "Overview", "front": "What is the formula for electromotive force with internal resistance?", "back": "E = V + Ir."}, {"category": "Overview", "front": "What happens to a superconductor at its critical temperature?", "back": "Its resistance drops to zero."}, {"category": "Overview", "front": "Name two types of circuit arrangement.", "back": "Series circuit and parallel circuit."}, {"category": "Overview", "front": "What is the formula for electrical power?", "back": "P = VI."}, {"category": "Electrical Field", "front": "Define an electrical field.", "back": "An electrical field is a region where an electric charge experiences an electrical force."}, {"category": "Electrical Field", "front": "What happens to a charge placed in an electrical field?", "back": "It experiences an electrical force."}, {"category": "Electrical Field", "front": "In the notes, charges move from which terminal to which terminal?", "back": "From the positive terminal to the negative terminal."}, {"category": "Electrical Field", "front": "What happens when charge flows continuously?", "back": "An electric current is produced."}, {"category": "Electrical Field", "front": "What causes a charged ping-pong ball to oscillate between metal plates?", "back": "It experiences electrical forces in the electrical field."}, {"category": "Electrical Field", "front": "How can the oscillation of a charged ping-pong ball become faster?", "back": "Increase the voltage or reduce the distance between the plates."}, {"category": "Electrical Field", "front": "What does faster oscillation of a charged ping-pong ball indicate?", "back": "A stronger electrical field."}, {"category": "Electrical Field", "front": "What happens to the electrical field strength when voltage increases?", "back": "The electrical field becomes stronger."}, {"category": "Electrical Field", "front": "What happens to the electrical field strength when the distance between plates is reduced?", "back": "The electrical field becomes stronger."}, {"category": "Electrical Field", "front": "What happens to a candle flame in a strong electrical field?", "back": "The flame splits into two fractions."}, {"category": "Electrical Field", "front": "Why does a candle flame split in an electrical field?", "back": "The flame contains positive ions and negative ions that are attracted to opposite plates."}, {"category": "Electrical Field", "front": "Which part of the flame moves toward the negative plate?", "back": "The bigger fraction, because positive ions are bigger."}, {"category": "Electrical Field", "front": "Which part of the flame moves toward the positive plate?", "back": "The smaller fraction, because negative ions are smaller."}, {"category": "Electrical Field", "front": "What are the two plates in an electrical field experiment called?", "back": "Electrodes or metal plates."}, {"category": "Electrical Field", "front": "What is the direction of the electrical field between two parallel plates?", "back": "From the positive plate to the negative plate."}, {"category": "Current and Charge", "front": "Define electric current.", "back": "Electric current is the rate of flow of electric charge."}, {"category": "Current and Charge", "front": "What does I represent in I = Q / t?", "back": "Current."}, {"category": "Current and Charge", "front": "What does Q represent in I = Q / t?", "back": "Charge."}, {"category": "Current and Charge", "front": "What does t represent in I = Q / t?", "back": "Time."}, {"category": "Current and Charge", "front": "What is the SI unit of current?", "back": "Ampere (A)."}, {"category": "Current and Charge", "front": "What is the SI unit of charge?", "back": "Coulomb (C)."}, {"category": "Current and Charge", "front": "If more charge flows per second, what happens to current?", "back": "Current increases."}, {"category": "Current and Charge", "front": "If the same amount of charge flows in a longer time, what happens to current?", "back": "Current decreases."}, {"category": "Current and Charge", "front": "What instrument is used to measure current?", "back": "Ammeter."}, {"category": "Current and Charge", "front": "How is an ammeter connected in a circuit?", "back": "In series with the component."}, {"category": "Current and Charge", "front": "Why must an ammeter be connected in series?", "back": "So the same current passes through the ammeter and the component."}, {"category": "Current and Charge", "front": "What is conventional current direction in a circuit?", "back": "From the positive terminal to the negative terminal."}, {"category": "Potential Difference", "front": "Define potential difference.", "back": "Potential difference is the energy given to one coulomb of charge to move across two points."}, {"category": "Potential Difference", "front": "What does V represent in V = E / Q?", "back": "Potential difference or voltage."}, {"category": "Potential Difference", "front": "What does E represent in V = E / Q?", "back": "Energy."}, {"category": "Potential Difference", "front": "What does Q represent in V = E / Q?", "back": "Charge."}, {"category": "Potential Difference", "front": "What is the SI unit of potential difference?", "back": "Volt (V)."}, {"category": "Potential Difference", "front": "What instrument is used to measure potential difference?", "back": "Voltmeter."}, {"category": "Potential Difference", "front": "How is a voltmeter connected in a circuit?", "back": "In parallel with the component."}, {"category": "Potential Difference", "front": "Why is potential difference also called voltage?", "back": "It measures energy transferred per coulomb of charge."}, {"category": "Potential Difference", "front": "If more energy is given to each coulomb of charge, what happens to potential difference?", "back": "Potential difference increases."}, {"category": "Potential Difference", "front": "What does a voltmeter measure when current flows through a cell?", "back": "Terminal voltage."}, {"category": "Potential Difference", "front": "What does terminal voltage mean?", "back": "The potential difference across the terminals of a cell when current flows."}, {"category": "Potential Difference", "front": "What potential difference is used to overcome external resistance?", "back": "V = IR."}, {"category": "Ohm's Law", "front": "State Ohm's law.", "back": "Potential difference is directly proportional to current if physical factors and temperature remain constant."}, {"category": "Ohm's Law", "front": "What is the formula for Ohm's law?", "back": "V = IR."}, {"category": "Ohm's Law", "front": "In V = IR, what does V represent?", "back": "Potential difference."}, {"category": "Ohm's Law", "front": "In V = IR, what does I represent?", "back": "Current."}, {"category": "Ohm's Law", "front": "In V = IR, what does R represent?", "back": "Resistance."}, {"category": "Ohm's Law", "front": "What is the SI unit of resistance?", "back": "Ohm."}, {"category": "Ohm's Law", "front": "What must remain constant for Ohm's law to be valid?", "back": "Physical factors and temperature of the conductor."}, {"category": "Ohm's Law", "front": "What happens to current when voltage increases and resistance is constant?", "back": "Current increases."}, {"category": "Ohm's Law", "front": "What happens to current when resistance increases and voltage is constant?", "back": "Current decreases."}, {"category": "Ohm's Law", "front": "What graph shows Ohm's law for an ohmic conductor?", "back": "A straight-line V-I graph through the origin."}, {"category": "Ohm's Law", "front": "What does a larger gradient on a V-I graph indicate?", "back": "Greater resistance."}, {"category": "Ohm's Law", "front": "What is resistance?", "back": "Resistance is the opposition to the flow of current."}, {"category": "Resistance Factors", "front": "What is the formula for the resistance of a wire?", "back": "R = rho L / A."}, {"category": "Resistance Factors", "front": "In R = rho L / A, what does rho represent?", "back": "Resistivity of the material."}, {"category": "Resistance Factors", "front": "In R = rho L / A, what does L represent?", "back": "Length of the conductor."}, {"category": "Resistance Factors", "front": "In R = rho L / A, what does A represent?", "back": "Cross-sectional area of the conductor."}, {"category": "Resistance Factors", "front": "How does length affect resistance?", "back": "A longer wire has a higher resistance."}, {"category": "Resistance Factors", "front": "How does cross-sectional area affect resistance?", "back": "A larger cross-sectional area gives lower resistance."}, {"category": "Resistance Factors", "front": "How does type of material affect resistance?", "back": "Different materials have different resistivities, so resistance changes."}, {"category": "Resistance Factors", "front": "What happens to resistance if the length of a wire is doubled?", "back": "Resistance doubles if other factors remain constant."}, {"category": "Resistance Factors", "front": "What happens to resistance if the cross-sectional area is increased?", "back": "Resistance decreases."}, {"category": "Resistance Factors", "front": "Why does a thin wire have higher resistance than a thick wire?", "back": "It has a smaller cross-sectional area."}, {"category": "Resistance Factors", "front": "Name three factors that affect resistance of a wire.", "back": "Length, cross-sectional area, and type of material."}, {"category": "Resistance Factors", "front": "Which has lower resistance: a short wire or a long wire of the same material and thickness?", "back": "The short wire."}, {"category": "Superconductor", "front": "What is a superconductor?", "back": "A material whose resistance becomes zero below its critical temperature."}, {"category": "Superconductor", "front": "What happens to resistance at the critical temperature of a superconductor?", "back": "Resistance drops to zero."}, {"category": "Superconductor", "front": "What is critical temperature?", "back": "The temperature at which a material becomes superconducting."}, {"category": "Superconductor", "front": "Why can superconductors carry current efficiently?", "back": "They have zero resistance, so energy loss is extremely small."}, {"category": "Superconductor", "front": "What is one important property of a superconductor?", "back": "Zero electrical resistance below the critical temperature."}, {"category": "Series Circuit", "front": "How are components connected in a series circuit?", "back": "They are connected one after another in one path."}, {"category": "Series Circuit", "front": "How many paths does current have in a series circuit?", "back": "One path."}, {"category": "Series Circuit", "front": "What is the current in all components of a series circuit?", "back": "The current is the same through all components."}, {"category": "Series Circuit", "front": "What is the potential difference across resistors in a series circuit?", "back": "It is shared between the resistors."}, {"category": "Series Circuit", "front": "What is the total resistance in a series circuit?", "back": "R = R1 + R2 + ..."}, {"category": "Series Circuit", "front": "What is the source voltage in a series circuit?", "back": "V = V1 + V2 + ..."}, {"category": "Series Circuit", "front": "What happens to total resistance when more resistors are added in series?", "back": "Total resistance increases."}, {"category": "Series Circuit", "front": "What is one advantage of a series circuit from the notes?", "back": "Constant current passes through all resistors."}, {"category": "Series Circuit", "front": "If one component breaks in a series circuit, what usually happens?", "back": "The circuit is broken and current stops flowing."}, {"category": "Series Circuit", "front": "In a series circuit, which quantity is the same for all resistors?", "back": "Current."}, {"category": "Series Circuit", "front": "In a series circuit, which quantity is divided among resistors?", "back": "Potential difference."}, {"category": "Series Circuit", "front": "What formula compares current and voltage across resistors in series?", "back": "I = V1 / R1 = V2 / R2."}, {"category": "Parallel Circuit", "front": "How are components connected in a parallel circuit?", "back": "They are connected in separate branches."}, {"category": "Parallel Circuit", "front": "How does current flow through resistors in a parallel circuit?", "back": "Current flows separately through each resistor."}, {"category": "Parallel Circuit", "front": "What is the potential difference across each branch in a parallel circuit?", "back": "The potential difference is the same across each branch."}, {"category": "Parallel Circuit", "front": "What is the total current in a parallel circuit?", "back": "I = I1 + I2 + ..."}, {"category": "Parallel Circuit", "front": "What is the formula for total resistance of two parallel resistors?", "back": "1/R = 1/R1 + 1/R2."}, {"category": "Parallel Circuit", "front": "What happens to total resistance when more resistors are added in parallel?", "back": "Total resistance decreases."}, {"category": "Parallel Circuit", "front": "What is one advantage of a parallel circuit?", "back": "If one resistor is burnt, current can still pass through the other resistor(s)."}, {"category": "Parallel Circuit", "front": "In a parallel circuit, which quantity is the same across all branches?", "back": "Potential difference."}, {"category": "Parallel Circuit", "front": "In a parallel circuit, which quantity splits between branches?", "back": "Current."}, {"category": "Parallel Circuit", "front": "What formula compares voltage and current across parallel resistors?", "back": "V = I1R1 = I2R2."}, {"category": "Parallel Circuit", "front": "Why are household appliances usually connected in parallel?", "back": "Each appliance can receive the same voltage and work independently."}, {"category": "Parallel Circuit", "front": "If one bulb burns out in a parallel circuit, what happens to the other bulb?", "back": "It can still light up because another path remains."}, {"category": "EMF", "front": "What does EMF stand for?", "back": "Electromotive force."}, {"category": "EMF", "front": "Define electromotive force.", "back": "Energy given to one coulomb of charge to move around a complete circuit."}, {"category": "EMF", "front": "What is the formula for EMF including voltage loss?", "back": "E = V + v."}, {"category": "EMF", "front": "What is the formula for EMF with internal resistance?", "back": "E = V + Ir."}, {"category": "EMF", "front": "In E = V + Ir, what does E represent?", "back": "Electromotive force."}, {"category": "EMF", "front": "In E = V + Ir, what does V represent?", "back": "Terminal potential difference."}, {"category": "EMF", "front": "In E = V + Ir, what does I represent?", "back": "Current."}, {"category": "EMF", "front": "In E = V + Ir, what does r represent?", "back": "Internal resistance."}, {"category": "EMF", "front": "What is voltage loss in a cell?", "back": "The potential difference lost across the internal resistance."}, {"category": "EMF", "front": "What does a voltmeter read when no current flows?", "back": "The EMF of the cell."}, {"category": "EMF", "front": "What does a voltmeter read when current flows?", "back": "Terminal voltage."}, {"category": "EMF", "front": "What is the formula connecting EMF, current, external resistance and internal resistance?", "back": "E = I(R + r)."}, {"category": "EMF", "front": "What does R represent in E = I(R + r)?", "back": "External resistance."}, {"category": "EMF", "front": "What does EMF overcome in a complete circuit?", "back": "Both internal and external resistance."}, {"category": "EMF", "front": "On a terminal voltage-current graph, what does the y-intercept represent?", "back": "EMF."}, {"category": "EMF", "front": "On a terminal voltage-current graph, what does the magnitude of the gradient represent?", "back": "Internal resistance."}, {"category": "Cells and Brightness", "front": "What happens to EMF when two identical dry cells are connected in parallel?", "back": "The EMF remains the same."}, {"category": "Cells and Brightness", "front": "What happens to total internal resistance when identical dry cells are connected in parallel?", "back": "Total internal resistance decreases."}, {"category": "Cells and Brightness", "front": "What happens to voltage loss when total internal resistance decreases?", "back": "Voltage loss decreases."}, {"category": "Cells and Brightness", "front": "Why does the bulb become brighter when internal resistance decreases?", "back": "Less voltage is lost inside the cells, so terminal voltage is larger."}, {"category": "Cells and Brightness", "front": "If voltage loss decreases, what happens to the useful voltage supplied to the bulb?", "back": "It increases."}, {"category": "Cells and Brightness", "front": "What causes a bulb to be dimmer in a circuit with high internal resistance?", "back": "More voltage is lost inside the cell."}, {"category": "Power and Energy", "front": "What is the formula for electrical power using voltage and current?", "back": "P = VI."}, {"category": "Power and Energy", "front": "What is the formula for energy using power and time?", "back": "E = Pt."}, {"category": "Power and Energy", "front": "What is another formula for power loss as heat?", "back": "P = I^2R."}, {"category": "Power and Energy", "front": "What does P represent in P = VI?", "back": "Power."}, {"category": "Power and Energy", "front": "What does V represent in P = VI?", "back": "Potential difference or voltage."}, {"category": "Power and Energy", "front": "What does I represent in P = VI?", "back": "Current."}, {"category": "Power and Energy", "front": "What is the SI unit of power?", "back": "Watt (W)."}, {"category": "Power and Energy", "front": "What is the SI unit of energy?", "back": "Joule (J)."}, {"category": "Power and Energy", "front": "What does a rating of 240 V, 100 W mean?", "back": "The device must be connected to 240 V and consumes 100 J of energy every second."}, {"category": "Power and Energy", "front": "Which formula explains heating effect due to current in a resistor?", "back": "P = I^2R."}, {"category": "Power and Energy", "front": "What is power loss in a resistor usually released as?", "back": "Heat."}, {"category": "Power and Energy", "front": "Name two devices related to electrical power in the notes.", "back": "Transformer and generator."}, {"category": "Heating Element", "front": "How can the rate of heat release in a heating element be increased?", "back": "Increase the resistance of the heating element or increase the current flow."}, {"category": "Heating Element", "front": "Name one appliance that uses a heating element.", "back": "Iron, filament bulb, toaster, or kettle."}, {"category": "Heating Element", "front": "How can resistance of a heating element be increased by changing its length?", "back": "Increase the length of the heating element."}, {"category": "Heating Element", "front": "How can resistance of a heating element be increased by changing its cross-sectional area?", "back": "Use a smaller cross-sectional area."}, {"category": "Heating Element", "front": "How can resistance of a heating element be increased by changing the number of turns?", "back": "Increase the number of turns."}, {"category": "Heating Element", "front": "What material is commonly used for heating elements?", "back": "Nichrome."}, {"category": "Heating Element", "front": "Why is nichrome used in heating elements?", "back": "It has suitable high resistance and can produce heat effectively."}, {"category": "Heating Element", "front": "How can current flow in a heating element be increased?", "back": "Increase the thickness of the connecting wire or connect heating elements in parallel."}, {"category": "Heating Element", "front": "Why does a thicker connecting wire help increase current?", "back": "It has lower resistance."}, {"category": "Heating Element", "front": "Why does connecting heating elements in parallel increase current?", "back": "The total resistance decreases and more current can flow."}, {"category": "Efficiency", "front": "What is the formula for efficiency?", "back": "Efficiency = (useful output power / input power) x 100%."}, {"category": "Efficiency", "front": "What does useful output power mean?", "back": "The power converted into the desired useful form."}, {"category": "Efficiency", "front": "What does input power mean?", "back": "The total power supplied to a device."}, {"category": "Efficiency", "front": "Why is efficiency always less than 100% in real electrical devices?", "back": "Some energy is lost, often as heat or sound."}, {"category": "Efficiency", "front": "How can electrical devices become more efficient?", "back": "Reduce energy loss and increase useful output power."}, {"category": "Efficiency", "front": "What type of loss is commonly found in wires and resistors?", "back": "Power loss as heat."}];
+    let deck = [...allCards];
+    let index = 0;
+    let known = new Set();
+    let review = new Set();
+    let quizActive = false;
+
+    const el = id => document.getElementById(id);
+    function cardKey(card) { return card.front + '|' + card.back; }
+    function updateStats() {
+      el('totalCards').textContent = deck.length;
+      el('currentNo').textContent = deck.length ? index + 1 : 0;
+      el('knownCount').textContent = known.size;
+      el('reviewCount').textContent = review.size;
+      el('bar').style.width = deck.length ? (((index + 1) / deck.length) * 100) + '%' : '0%';
+    }
+    function renderCard() {
+      const fc = el('flashcard');
+      fc.classList.remove('flipped');
+      if (!deck.length) {
+        el('frontText').textContent = 'No cards found.';
+        el('backText').textContent = 'Try another category or search term.';
+        el('catTag').textContent = 'Empty';
+        el('catTagBack').textContent = 'Empty';
+        updateStats();
+        return;
+      }
+      const card = deck[index];
+      el('frontText').textContent = card.front;
+      el('backText').textContent = card.back;
+      el('catTag').textContent = card.category;
+      el('catTagBack').textContent = card.category;
+      updateStats();
+      if (quizActive) renderQuiz();
+    }
+    function flipCard(e) { if (e) e.stopPropagation(); el('flashcard').classList.toggle('flipped'); }
+    function nextCard(e) { if (e) e.stopPropagation(); if (!deck.length) return; index = (index + 1) % deck.length; renderCard(); }
+    function prevCard(e) { if (e) e.stopPropagation(); if (!deck.length) return; index = (index - 1 + deck.length) % deck.length; renderCard(); }
+    function markKnown(e) { if (e) e.stopPropagation(); if (!deck.length) return; known.add(cardKey(deck[index])); review.delete(cardKey(deck[index])); updateStats(); nextCard(e); }
+    function markReview(e) { if (e) e.stopPropagation(); if (!deck.length) return; review.add(cardKey(deck[index])); known.delete(cardKey(deck[index])); updateStats(); nextCard(e); }
+    function resetProgress(e) { if (e) e.stopPropagation(); known.clear(); review.clear(); updateStats(); }
+    function shuffleCards() {
+      for (let i = deck.length - 1; i > 0; i--) {
+        const j = Math.floor(Math.random() * (i + 1));
+        [deck[i], deck[j]] = [deck[j], deck[i]];
+      }
+      index = 0;
+      renderCard();
+    }
+    function applyFilters() {
+      const cat = el('category').value;
+      const q = el('search').value.toLowerCase().trim();
+      deck = allCards.filter(c => (cat === 'All' || c.category === cat) && (!q || c.front.toLowerCase().includes(q) || c.back.toLowerCase().includes(q)));
+      index = 0;
+      renderCard();
+    }
+    function toggleQuiz() {
+      quizActive = !quizActive;
+      el('quiz').classList.toggle('active', quizActive);
+      if (quizActive) renderQuiz();
+    }
+    function renderQuiz() {
+      const opts = el('options');
+      const feedback = el('feedback');
+      feedback.textContent = '';
+      opts.innerHTML = '';
+      if (!deck.length) return;
+      const correct = deck[index].back;
+      let pool = allCards.map(c => c.back).filter(a => a !== correct);
+      pool.sort(() => Math.random() - 0.5);
+      let answers = [correct, ...pool.slice(0,3)].sort(() => Math.random() - 0.5);
+      answers.forEach(ans => {
+        const btn = document.createElement('button');
+        btn.className = 'option';
+        btn.textContent = ans;
+        btn.onclick = () => {
+          document.querySelectorAll('.option').forEach(o => {
+            if (o.textContent === correct) o.classList.add('correct');
+          });
+          if (ans === correct) {
+            btn.classList.add('correct'); feedback.textContent = 'Correct!'; feedback.style.color = '#86efac';
+          } else {
+            btn.classList.add('wrong'); feedback.textContent = 'Try again. Correct answer is highlighted.'; feedback.style.color = '#fecaca';
+          }
+        };
+        opts.appendChild(btn);
+      });
+    }
+    document.addEventListener('keydown', (e) => {
+      if (e.code === 'Space') { e.preventDefault(); flipCard(); }
+      if (e.code === 'ArrowRight') nextCard();
+      if (e.code === 'ArrowLeft') prevCard();
+    });
+    renderCard();
+  </script>
+</body>
+</html>
